@@ -27,7 +27,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class profile_field_slxddate extends profile_field_base {
-
     /**
      * First and last selectable years.
      *
@@ -188,16 +187,28 @@ class profile_field_slxddate extends profile_field_base {
             $errors[$this->inputname] = get_string('incompletedate', 'profilefield_slxddate');
             return $errors;
         }
+        if ($error = $this->validate_date($p)) {
+            $errors[$this->inputname] = $error;
+        }
+        return $errors;
+    }
+
+    /**
+     * Checks a complete date against the calendar, the year range and the minimum age.
+     *
+     * @param array $p ['day' => int, 'month' => int, 'year' => int]
+     * @return string|null Error message, or null when the date is valid
+     */
+    protected function validate_date(array $p): ?string {
         [$start, $end] = $this->get_year_range();
         if (!checkdate($p['month'], $p['day'], $p['year']) || $p['year'] < $start || $p['year'] > $end) {
-            $errors[$this->inputname] = get_string('invaliddate', 'profilefield_slxddate');
-            return $errors;
+            return get_string('invaliddate', 'profilefield_slxddate');
         }
         $minage = (int) ($this->field->param4 ?? 0);
         if ($minage > 0 && self::age_on($p, time()) < $minage) {
-            $errors[$this->inputname] = get_string('minage', 'profilefield_slxddate', $minage);
+            return get_string('minage', 'profilefield_slxddate', $minage);
         }
-        return $errors;
+        return null;
     }
 
     /**

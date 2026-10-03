@@ -28,7 +28,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class profile_define_slxddate extends profile_define_base {
-
     /**
      * Adds the settings specific to this field type.
      *
