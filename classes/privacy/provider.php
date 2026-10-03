@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,57 +12,55 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
-
-/**
- * Privacy class for requesting user data.
- *
- * @package    profilefield_slxddate
- * @copyright  2018 Mihail Geshoski <mihail@moodle.com>
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace profilefield_slxddate\privacy;
 
-defined('MOODLE_INTERNAL') || die();
-
-use \core_privacy\local\metadata\collection;
-use \core_privacy\local\request\contextlist;
-use \core_privacy\local\request\approved_contextlist;
-use core_privacy\local\request\userlist;
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
 
 /**
- * Privacy class for requesting user data.
+ * Privacy provider for the Date (day/month/year) profile field.
  *
- * @copyright  2018 Mihail Geshoski <mihail@moodle.com>
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * The values are stored by core in the user_info_data table, one row per user
+ * and field, always in the user's own context. Based on the core profile field
+ * providers.
+ *
+ * @package    profilefield_slxddate
+ * @copyright  2026 Studio LXD
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\core_userlist_provider,
-        \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
+    /** @var string Datatype of the profile fields handled by this plugin. */
+    const DATATYPE = 'slxddate';
 
     /**
-     * Returns meta data about this system.
+     * Returns metadata about the user data stored by this plugin.
      *
-     * @param   collection $collection The initialised collection to add items to.
-     * @return  collection A listing of user data stored through this system.
+     * @param collection $collection The initialised collection to add items to.
+     * @return collection A listing of user data stored through this system.
      */
     public static function get_metadata(collection $collection): collection {
         return $collection->add_database_table('user_info_data', [
             'userid' => 'privacy:metadata:profilefield_slxddate:userid',
             'fieldid' => 'privacy:metadata:profilefield_slxddate:fieldid',
             'data' => 'privacy:metadata:profilefield_slxddate:data',
-            'dataformat' => 'privacy:metadata:profilefield_slxddate:dataformat'
+            'dataformat' => 'privacy:metadata:profilefield_slxddate:dataformat',
         ], 'privacy:metadata:profilefield_slxddate:tableexplanation');
     }
 
     /**
      * Get the list of contexts that contain user information for the specified user.
      *
-     * @param   int         $userid     The user to search.
-     * @return  contextlist $contextlist  The contextlist containing the list of contexts used in this plugin.
+     * @param int $userid The user to search.
+     * @return contextlist The contextlist containing the list of contexts used in this plugin.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $sql = "SELECT ctx.id
@@ -75,7 +73,7 @@ class provider implements
         $params = [
             'userid' => $userid,
             'contextlevel' => CONTEXT_USER,
-            'datatype' => 'slxddate'
+            'datatype' => self::DATATYPE,
         ];
         $contextlist = new contextlist();
         $contextlist->add_from_sql($sql, $params);
@@ -97,14 +95,12 @@ class provider implements
 
         $sql = "SELECT uda.userid
                   FROM {user_info_data} uda
-                  JOIN {user_info_field} uif
-                       ON uda.fieldid = uif.id
+                  JOIN {user_info_field} uif ON uda.fieldid = uif.id
                  WHERE uda.userid = :userid
                        AND uif.datatype = :datatype";
-
         $params = [
             'userid' => $context->instanceid,
-            'datatype' => 'slxddate'
+            'datatype' => self::DATATYPE,
         ];
 
         $userlist->add_from_sql('userid', $sql, $params);
@@ -113,23 +109,27 @@ class provider implements
     /**
      * Export all user data for the specified user, in the specified contexts.
      *
+     * Each field is exported in its own subcontext (named after the field short
+     * name), so several date fields do not overwrite each other.
+     *
      * @param approved_contextlist $contextlist The approved contexts to export information for.
      */
     public static function export_user_data(approved_contextlist $contextlist) {
         $user = $contextlist->get_user();
         foreach ($contextlist->get_contexts() as $context) {
-            // Check if the context is a user context.
-            if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $user->id) {
-                $results = static::get_records($user->id);
-                foreach ($results as $result) {
-                    $data = (object) [
-                        'name' => $result->name,
-                        'description' => $result->description,
-                        'data' => $result->data
-                    ];
-                    \core_privacy\local\request\writer::with_context($context)->export_data([
-                        get_string('pluginname', 'profilefield_slxddate')], $data);
-                }
+            if ($context->contextlevel != CONTEXT_USER || $context->instanceid != $user->id) {
+                continue;
+            }
+            foreach (static::get_records($user->id) as $record) {
+                $data = (object) [
+                    'name' => $record->name,
+                    'description' => $record->description,
+                    'data' => $record->data,
+                ];
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'profilefield_slxddate'), $record->shortname],
+                    $data
+                );
             }
         }
     }
@@ -137,10 +137,9 @@ class provider implements
     /**
      * Delete all user data which matches the specified context.
      *
-     * @param   context $context A user context.
+     * @param \context $context A user context.
      */
     public static function delete_data_for_all_users_in_context(\context $context) {
-        // Delete data only for user context.
         if ($context->contextlevel == CONTEXT_USER) {
             static::delete_data($context->instanceid);
         }
@@ -154,7 +153,7 @@ class provider implements
     public static function delete_data_for_users(approved_userlist $userlist) {
         $context = $userlist->get_context();
 
-        if ($context instanceof \context_user) {
+        if ($context instanceof \context_user && in_array($context->instanceid, $userlist->get_userids())) {
             static::delete_data($context->instanceid);
         }
     }
@@ -162,12 +161,11 @@ class provider implements
     /**
      * Delete all user data for the specified user, in the specified contexts.
      *
-     * @param   approved_contextlist    $contextlist    The approved contexts and user information to delete information for.
+     * @param approved_contextlist $contextlist The approved contexts and user information to delete information for.
      */
     public static function delete_data_for_user(approved_contextlist $contextlist) {
         $user = $contextlist->get_user();
         foreach ($contextlist->get_contexts() as $context) {
-            // Check if the context is a user context.
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $user->id) {
                 static::delete_data($context->instanceid);
             }
@@ -175,16 +173,16 @@ class provider implements
     }
 
     /**
-     * Delete data related to a userid.
+     * Delete the values of all the fields of this type for a user.
      *
-     * @param  int $userid The user ID
+     * @param int $userid The user ID.
      */
-    protected static function delete_data($userid) {
+    protected static function delete_data(int $userid): void {
         global $DB;
 
         $params = [
             'userid' => $userid,
-            'datatype' => 'slxddate'
+            'datatype' => self::DATATYPE,
         ];
 
         $DB->delete_records_select('user_info_data', "fieldid IN (
@@ -193,22 +191,23 @@ class provider implements
     }
 
     /**
-     * Get records related to this plugin and user.
+     * Get the values of all the fields of this type for a user.
      *
-     * @param  int $userid The user ID
-     * @return array An array of records.
+     * @param int $userid The user ID.
+     * @return \stdClass[] Records with the field shortname, name, description and the stored data.
      */
-    protected static function get_records($userid) {
+    protected static function get_records(int $userid): array {
         global $DB;
 
-        $sql = "SELECT *
+        $sql = "SELECT uda.id, uif.shortname, uif.name, uif.description, uda.data
                   FROM {user_info_data} uda
                   JOIN {user_info_field} uif ON uda.fieldid = uif.id
                  WHERE uda.userid = :userid
-                       AND uif.datatype = :datatype";
+                       AND uif.datatype = :datatype
+              ORDER BY uif.sortorder, uda.id";
         $params = [
             'userid' => $userid,
-            'datatype' => 'slxddate'
+            'datatype' => self::DATATYPE,
         ];
 
         return $DB->get_records_sql($sql, $params);
