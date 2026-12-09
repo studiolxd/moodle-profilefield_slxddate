@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'profilefield_slxddate';
-$plugin->version   = 2026100304;
-$plugin->requires  = 2026100500; // Moodle 5.3.
-$plugin->supported = [503, 503];
+$plugin->version   = 2026120900;
+$plugin->requires  = 2024100700; // Moodle 4.5.
+$plugin->supported = [405, 503]; // Moodle 4.5 to Moodle 5.3.
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.2.1';
+$plugin->release   = '0.3.0';

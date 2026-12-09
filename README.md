@@ -18,13 +18,13 @@ shown on the profile using the site's short date format.
 
 ## Requirements
 
-- Moodle 5.3 or later (`$plugin->requires = 2026100200`).
-- PHP 8.3 or later.
+- Moodle 4.5 to 5.3 (`$plugin->requires = 2024100700`, `$plugin->supported = [405, 503]`).
+- PHP 8.1 or later (the minimum your Moodle version requires).
 - No other plugins are needed.
 
 ## Installation
 
-1. Copy this folder to `public/user/profile/field/slxddate`, or install the ZIP from
+1. Copy this folder to `user/profile/field/slxddate` (`public/user/profile/field/slxddate` in Moodle 5.1 or later), or install the ZIP from
    *Site administration > Plugins > Install plugins*.
 2. Visit *Site administration > Notifications*, or run
    `php admin/cli/upgrade.php`, to finish the installation.
