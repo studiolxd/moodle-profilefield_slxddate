@@ -27,6 +27,7 @@ require_once($CFG->libdir . '/formslib.php');
 require_once($CFG->dirroot . '/user/profile/definelib.php');
 require_once($CFG->dirroot . '/user/profile/field/slxddate/define.class.php');
 
+#[CoversClass(profile_define_slxddate::class)]
 /**
  * Unit tests for the settings of the Date (day/month/year) profile field.
  *
@@ -35,7 +36,6 @@ require_once($CFG->dirroot . '/user/profile/field/slxddate/define.class.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \profile_define_slxddate
  */
-#[CoversClass(profile_define_slxddate::class)]
 final class define_class_test extends \advanced_testcase {
     /**
      * The settings form adds the four specific settings with their defaults.

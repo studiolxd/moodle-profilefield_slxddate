@@ -24,6 +24,7 @@ use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+#[CoversClass(provider::class)]
 /**
  * Unit tests for the privacy provider of the Date (day/month/year) profile field.
  *
@@ -32,7 +33,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \profilefield_slxddate\privacy\provider
  */
-#[CoversClass(provider::class)]
 final class provider_test extends provider_testcase {
     /** @var \stdClass First date field. */
     protected \stdClass $birthdate;

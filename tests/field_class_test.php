@@ -27,6 +27,7 @@ require_once($CFG->libdir . '/formslib.php');
 require_once($CFG->dirroot . '/user/profile/lib.php');
 require_once($CFG->dirroot . '/user/profile/field/slxddate/field.class.php');
 
+#[CoversClass(profile_field_slxddate::class)]
 /**
  * Unit tests for the Date (day/month/year) profile field.
  *
@@ -35,7 +36,6 @@ require_once($CFG->dirroot . '/user/profile/field/slxddate/field.class.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \profile_field_slxddate
  */
-#[CoversClass(profile_field_slxddate::class)]
 final class field_class_test extends \advanced_testcase {
     /** @var int Sort order of the next field created by {@see create_field()}. */
     protected int $sortorder = 0;
